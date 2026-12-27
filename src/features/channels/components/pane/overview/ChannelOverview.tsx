@@ -21,7 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/shared/ui/sheet";
 import { ChannelOverviewContent } from "./ChannelOverviewContent";
 
-const OVERVIEW_WIDTH = 320;
+export const CHANNEL_OVERVIEW_WIDTH = 320;
 
 /** Closed, open over the transcript as a sheet, or docked beside it, which the layout remembers. */
 type OverviewPresentation = "closed" | "sheet" | "docked";
@@ -160,7 +160,7 @@ export function ChannelOverview({
                 ref={overviewRef}
                 initialFocus={overviewRef}
                 showCloseButton={false}
-                style={canDock ? { width: OVERVIEW_WIDTH } : undefined}
+                style={canDock ? { width: CHANNEL_OVERVIEW_WIDTH } : undefined}
                 className="gap-0 overflow-hidden p-0 max-md:duration-220 max-md:ease-out max-md:data-[ending-style]:duration-150 sm:max-w-md"
               >
                 {overview(<SheetTitle>{channel.name}</SheetTitle>)}
@@ -177,14 +177,14 @@ export function ChannelOverview({
             <m.aside
               key="channel-overview"
               aria-label={`#${channel.name} overview`}
-              style={{ width: OVERVIEW_WIDTH }}
+              style={{ width: CHANNEL_OVERVIEW_WIDTH }}
               exit={{ opacity: 0, width: 0 }}
               transition={{ duration: 0.2, ease: "easeInOut" }}
               className="col-start-3 row-span-2 row-start-1 min-h-0 overflow-hidden"
             >
               <div
                 className="flex h-full flex-col border-l bg-background"
-                style={{ width: OVERVIEW_WIDTH }}
+                style={{ width: CHANNEL_OVERVIEW_WIDTH }}
               >
                 {overview(<h2 className="font-semibold text-foreground">{channel.name}</h2>)}
               </div>

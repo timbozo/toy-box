@@ -69,6 +69,11 @@ function ChannelContent({
   const composerRef = useRef<ChannelComposerHandle>(null);
   const [view, setView] = useState<TranscriptView>("all");
   const [threadRoot, setThreadRoot] = useState<number>();
+  const [threadExpanded, setThreadExpanded] = useState(false);
+  const openThread = (root: number | undefined) => {
+    if (root !== threadRoot) setThreadExpanded(false);
+    setThreadRoot(root);
+  };
   const [overviewDocked] = useLayoutPref("channelOverviewDocked");
   const { mutate: bookmark } = useMutation(channelMutations.bookmark());
   const revealFile = useRevealFile();
@@ -92,7 +97,7 @@ function ChannelContent({
         bookmarks: state?.bookmarks ?? [],
         threads: state?.threads ?? [],
         message: (sequence) => state?.messages.find((message) => message.sequence === sequence),
-        openThread: setThreadRoot,
+        openThread,
         bookmark: (sequence, bookmarked) => bookmark({ channelId, sequence, bookmarked }),
         reply: (agent) => composerRef.current?.reply(agent),
         answersRequest: answers,
@@ -123,7 +128,7 @@ function ChannelContent({
             actions={<PaneViewMenu view={view} views={TRANSCRIPT_VIEWS} onViewChange={setView} />}
           />
         )}
-        <div className="col-start-1 row-start-1 min-h-0">
+        <div className="col-start-1 row-start-1 min-h-0" inert={threadExpanded}>
           {state ? (
             <ChannelTranscript
               // Each view lands afresh, since its rows and their keys differ.
@@ -147,11 +152,16 @@ function ChannelContent({
             rootSequence={threadRoot}
             layout={threadPaneLayout(variant, overviewDocked)}
             isVisible={isVisible}
-            onClose={() => setThreadRoot(undefined)}
+            expanded={threadExpanded}
+            onExpandedChange={setThreadExpanded}
+            onClose={() => openThread(undefined)}
             onPost={postMessage}
           />
         )}
-        <div className="col-start-1 row-start-2 shrink-0 border-t bg-background px-4 pt-4 md:pb-4">
+        <div
+          className="col-start-1 row-start-2 shrink-0 border-t bg-background px-4 pt-4 md:pb-4"
+          inert={threadExpanded}
+        >
           {entry && (
             <ChannelComposer
               channel={entry}
