@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { Maximize2, PanelRightClose, X } from "lucide-react";
 import {
   channelUnreadAfter,
   isChannelSystemMessage,
@@ -18,8 +18,10 @@ import { ScrollableFade } from "@/shared/ui/scrollable-fade";
 import { cn } from "@/shared/utils";
 import { ChannelComposer, type ChannelComposerHandle } from "../../ChannelComposer";
 import { ChannelPaneProvider, useChannelPane } from "../ChannelPaneContext";
+import { CHANNEL_OVERVIEW_WIDTH } from "../overview/ChannelOverview";
 import { TranscriptDivider, TranscriptRowContent } from "../transcript/ChannelTranscript";
 import { channelUserPostedThrough, threadRows } from "../transcript/transcriptRows";
+import { ChannelThreadResizeHandle } from "./ChannelThreadResizeHandle";
 
 type ChannelThreadPost = Pick<
   PostChannelMessageInput,
@@ -36,17 +38,17 @@ export function threadPaneLayout(variant: PaneVariant, overviewDocked: boolean) 
   return overviewDocked ? "besideDocked" : "beside";
 }
 
-const OVERLAY = "z-30 col-span-full col-start-1 row-span-full row-start-1 min-h-0";
+const OVERLAY = "z-30 col-span-full row-span-full row-start-1 min-h-0";
 
 export const THREAD_PANE_CLASS: Record<ReturnType<typeof threadPaneLayout>, string> = {
   overlay: OVERLAY,
   beside: cn(
     OVERLAY,
-    "@3xl/channel:z-auto @3xl/channel:col-span-1 @3xl/channel:col-start-2 @3xl/channel:w-100",
+    "@3xl/channel:z-auto @3xl/channel:col-span-1 @3xl/channel:col-start-2 @3xl/channel:w-(--thread-width) @3xl/channel:max-w-(--thread-max-width)",
   ),
   besideDocked: cn(
     OVERLAY,
-    "@5xl/channel:z-auto @5xl/channel:col-span-1 @5xl/channel:col-start-2 @5xl/channel:w-100",
+    "@5xl/channel:z-auto @5xl/channel:col-span-1 @5xl/channel:col-start-2 @5xl/channel:w-(--thread-width) @5xl/channel:max-w-(--thread-max-width)",
   ),
 };
 
@@ -58,6 +60,8 @@ export function ChannelThreadPanel({
   rootSequence,
   layout,
   isVisible,
+  expanded,
+  onExpandedChange,
   onClose,
   onPost,
 }: {
@@ -66,6 +70,8 @@ export function ChannelThreadPanel({
   rootSequence: number;
   layout: ReturnType<typeof threadPaneLayout>;
   isVisible: boolean;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
   onClose: () => void;
   onPost: (message: ChannelThreadPost) => Promise<unknown>;
 }) {
@@ -80,6 +86,18 @@ export function ChannelThreadPanel({
   const composerRef = useRef<ChannelComposerHandle>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const [alsoPostToChannel, setAlsoPostToChannel] = useState(false);
+  const [width, setWidth] = useState(400);
+  const splitControls =
+    layout === "beside"
+      ? "@3xl/channel:flex"
+      : layout === "besideDocked"
+        ? "@5xl/channel:flex"
+        : "";
+  const docked = layout === "besideDocked";
+  const style: CSSProperties & Record<"--thread-width" | "--thread-max-width", string> = {
+    "--thread-width": `${width}px`,
+    "--thread-max-width": `calc(100cqw - ${320 + (docked ? CHANNEL_OVERVIEW_WIDTH : 0)}px)`,
+  };
 
   const { mutate: markRead } = useMutation(channelMutations.markThreadRead());
   const shownThrough = data?.replies.at(-1)?.sequence;
@@ -141,11 +159,18 @@ export function ChannelThreadPanel({
     >
       <section
         aria-label="Thread"
-        className={cn("flex h-full flex-col border-l bg-background", THREAD_PANE_CLASS[layout])}
+        style={style}
+        className={cn(
+          "relative flex h-full min-w-0 flex-col border-l bg-background",
+          expanded ? cn(OVERLAY, docked && "@5xl/channel:col-[1/3]") : THREAD_PANE_CLASS[layout],
+        )}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !event.defaultPrevented) onClose();
         }}
       >
+        {!expanded && splitControls && (
+          <ChannelThreadResizeHandle className={splitControls} onResize={setWidth} />
+        )}
         <header
           className={cn(
             "flex items-center gap-1 border-b py-2 pr-2 pl-3",
@@ -159,17 +184,37 @@ export function ChannelThreadPanel({
               {replyCount} {replyCount === 1 ? "reply" : "replies"}
             </span>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="ml-auto"
-            aria-label="Close thread"
-            title="Close thread"
-            onClick={onClose}
-          >
-            <X />
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {splitControls && (
+              <Button
+                type="button"
+                variant="ghost"
+                size={expanded ? "icon-sm" : "sm"}
+                className={cn("hidden", splitControls)}
+                aria-label={expanded ? "Resize thread" : "Expand thread"}
+                title={expanded ? "Resize thread" : "Expand thread"}
+                onClick={() => onExpandedChange(!expanded)}
+              >
+                {expanded ? (
+                  <PanelRightClose />
+                ) : (
+                  <>
+                    <Maximize2 /> Expand thread
+                  </>
+                )}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close thread"
+              title="Close thread"
+              onClick={onClose}
+            >
+              <X />
+            </Button>
+          </div>
         </header>
         <ScrollableFade
           ref={scrollRef}
