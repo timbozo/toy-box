@@ -289,6 +289,9 @@ the native one.
   deleted identity everywhere.
 - Overview filters change only what shows: count badges describe complete lists, and diff totals
   stay unfiltered.
+- When a web thread fits beside the transcript, drag its divider or focus it and use the arrow
+  keys. Expanding the thread covers the transcript without closing the thread, and resizing it
+  back to the side restores the split width. Compact panes already show the thread at full width.
 
 ## Invariants
 
